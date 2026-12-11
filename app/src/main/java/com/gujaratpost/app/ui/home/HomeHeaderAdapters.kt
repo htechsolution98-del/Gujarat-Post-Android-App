@@ -13,9 +13,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.gujaratpost.app.R
+import com.gujaratpost.app.data.models.AdvertisementItem
 import com.gujaratpost.app.data.models.Article
 import com.gujaratpost.app.data.models.Reel
 import com.gujaratpost.app.data.models.Video
+import com.gujaratpost.app.utils.AppPreferences
 import com.gujaratpost.app.databinding.ItemCardReelBinding
 import com.gujaratpost.app.databinding.ItemCardTopStoryBinding
 import com.gujaratpost.app.databinding.ItemCardVideoBinding
@@ -228,6 +230,7 @@ class HeroCarouselAdapter(
             if (heroArticles.isEmpty()) return
             val current = heroArticles[currentIndex.coerceIn(0, heroArticles.size - 1)]
 
+            binding.tvHeroBadge.text = AppPreferences.ui("મુખ્ય સમાચાર", "मुख्य समाचार", "Top News")
             binding.tvHeroTitle.text = current.displayTitle
             binding.tvHeroCategory.text = current.categoryName
             binding.tvHeroDate.text = DateFormatter.formatIsoDate(current.publishedAt ?: current.createdAt)
@@ -338,6 +341,8 @@ class TopStoriesHeaderAdapter(
         }
 
         fun bind(list: List<Article>) {
+            binding.tvTopStoriesTitle.text = AppPreferences.ui("ટોપ સમાચાર", "टॉप समाचार", "Top Stories")
+            binding.tvTopStoriesViewAll.text = AppPreferences.ui("બધા જુઓ ›", "सभी देखें ›", "View All ›")
             subAdapter.submitList(list)
         }
     }
@@ -456,6 +461,8 @@ class ReelsHeaderAdapter(
         }
 
         fun bind(list: List<Reel>) {
+            binding.tvReelsTitle.text = AppPreferences.ui("ઇન્સ્ટાગ્રામ રીલ્સ", "इंस्टाग्राम रील्स", "Instagram Reels")
+            binding.tvReelsViewAll.text = AppPreferences.ui("બધા જુઓ ›", "सभी देखें ›", "View All ›")
             subAdapter.submitList(list)
         }
     }
@@ -502,7 +509,7 @@ class ReelItemAdapter(
                 binding.tvReelViews.visibility = View.GONE
             }
 
-            val thumb = reel.thumbnail
+            val thumb = reel.resolvedThumbnailUrl
             if (!thumb.isNullOrBlank()) {
                 Glide.with(itemView.context)
                     .load(thumb)
@@ -571,6 +578,8 @@ class MostReadHeaderAdapter(
         }
 
         fun bind(list: List<Article>) {
+            binding.tvMostReadTitle.text = AppPreferences.ui("સૌથી વધુ વંચાયેલા", "सबसे ज्यादा पढ़े गए", "Most Read")
+            binding.tvMostReadViewAll.text = AppPreferences.ui("વધુ જુઓ ›", "और देखें ›", "View More ›")
             // Row 1
             if (list.isNotEmpty()) {
                 val art1 = list[0]
@@ -675,6 +684,8 @@ class VideosHeaderAdapter(
         }
 
         fun bind(list: List<Video>) {
+            binding.tvVideosTitle.text = AppPreferences.ui("વીડિયો ડેસ્ક", "वीडियो डेस्क", "Video Desk")
+            binding.tvVideosViewAll.text = AppPreferences.ui("બધા જુઓ ›", "सभी देखें ›", "View All ›")
             subAdapter.submitList(list)
         }
     }
@@ -824,4 +835,95 @@ class FooterLoadingAdapter : RecyclerView.Adapter<FooterLoadingAdapter.FooterVie
 
     inner class FooterViewHolder(val binding: ItemHomeFooterBinding) :
         RecyclerView.ViewHolder(binding.root)
+}
+
+/**
+ * 9. CMS Banner Advertisement Adapter
+ */
+class AdBannerAdapter(
+    private val onAdClick: (AdvertisementItem) -> Unit
+) : RecyclerView.Adapter<AdBannerAdapter.AdViewHolder>() {
+
+    private var activeAd: AdvertisementItem? = null
+
+    fun submitAd(ad: AdvertisementItem?) {
+        val had = activeAd != null
+        activeAd = if (ad != null && !ad.resolvedImageUrl.isNullOrBlank()) ad else null
+        val has = activeAd != null
+        if (!had && has) notifyItemInserted(0)
+        else if (had && !has) notifyItemRemoved(0)
+        else if (has) notifyItemChanged(0)
+    }
+
+    override fun getItemCount(): Int = if (activeAd != null) 1 else 0
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AdViewHolder {
+        val card = com.google.android.material.card.MaterialCardView(parent.context).apply {
+            val lp = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            val mH = (10 * resources.displayMetrics.density).toInt()
+            val mV = (6 * resources.displayMetrics.density).toInt()
+            lp.setMargins(mH, mV, mH, mV)
+            layoutParams = lp
+            radius = 12 * resources.displayMetrics.density
+            cardElevation = 2 * resources.displayMetrics.density
+        }
+        val frame = android.widget.FrameLayout(parent.context).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val img = android.widget.ImageView(parent.context).apply {
+            id = View.generateViewId()
+            val h = (110 * resources.displayMetrics.density).toInt()
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                h
+            )
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        }
+        val tag = android.widget.TextView(parent.context).apply {
+            text = "AD"
+            textSize = 9.5f
+            setTextColor(android.graphics.Color.WHITE)
+            setBackgroundColor(android.graphics.Color.argb(170, 15, 23, 42))
+            setPadding(12, 4, 12, 4)
+            val lp = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP or android.view.Gravity.END
+            )
+            val m = (6 * resources.displayMetrics.density).toInt()
+            lp.setMargins(m, m, m, m)
+            layoutParams = lp
+        }
+        frame.addView(img)
+        frame.addView(tag)
+        card.addView(frame)
+        return AdViewHolder(card, img)
+    }
+
+    override fun onBindViewHolder(holder: AdViewHolder, position: Int) {
+        val ad = activeAd ?: return
+        val url = ad.resolvedImageUrl ?: return
+        Glide.with(holder.itemView.context)
+            .load(url)
+            .centerCrop()
+            .into(holder.imageView)
+        if (!ad.targetLink.isNullOrBlank()) {
+            holder.itemView.isClickable = true
+            holder.itemView.setOnClickListener { onAdClick(ad) }
+        } else {
+            holder.itemView.isClickable = false
+            holder.itemView.setOnClickListener(null)
+        }
+    }
+
+    inner class AdViewHolder(
+        itemView: View,
+        val imageView: android.widget.ImageView
+    ) : RecyclerView.ViewHolder(itemView)
 }

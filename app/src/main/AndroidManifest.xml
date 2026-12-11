@@ -52,8 +52,34 @@
                     android:pathPrefix="/news" />
                 <data
                     android:scheme="https"
-                    android:host="gujaratpost.vercel.app"
+                    android:host="www.gujaratpost.in"
                     android:pathPrefix="/news" />
+            </intent-filter>
+        </activity>
+
+        <!-- Photo Gallery Activity -->
+        <activity
+            android:name=".ui.gallery.GalleryActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity"
+            android:screenOrientation="portrait" />
+
+        <!-- In-App Portal (E-Paper, News Brief, Shorts, AQI, About, Contact) -->
+        <activity
+            android:name=".ui.portal.WebPortalActivity"
+            android:exported="true"
+            android:parentActivityName=".ui.MainActivity"
+            android:screenOrientation="portrait">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/epaper" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/photos" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/aqi" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/shorts" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/news-brief" />
+                <data android:scheme="https" android:host="gujaratpost.in" android:pathPrefix="/watch" />
             </intent-filter>
         </activity>
 

@@ -94,9 +94,8 @@ object RetrofitClient {
     private val headersInterceptor = Interceptor { chain ->
         val original = chain.request()
         val requestWithHeaders = original.newBuilder()
-            .header("Bypass-Tunnel-Reminder", "true")
-            .header("bypass-tunnel-reminder", "true")
-            .header("User-Agent", "GujaratPost-Android/1.0.2")
+            .header("User-Agent", "GujaratPost-Android/${com.gujaratpost.app.BuildConfig.VERSION_NAME}")
+            .header("Accept", "application/json")
             .build()
         chain.proceed(requestWithHeaders)
     }
@@ -147,18 +146,21 @@ object RetrofitClient {
 
         if (!saved.isNullOrBlank()) {
             val formatted = if (saved.endsWith("/")) saved else "$saved/"
-            // In release builds, enforce HTTPS and reject any local or tunnel dev endpoints
-            if (!com.gujaratpost.app.BuildConfig.DEBUG) {
-                val isDevEndpoint = !formatted.startsWith("https://", ignoreCase = true) ||
-                        formatted.contains("loca.lt", ignoreCase = true) ||
-                        formatted.contains("192.168.", ignoreCase = true) ||
-                        formatted.contains("10.0.2.2", ignoreCase = true) ||
-                        formatted.contains("localhost", ignoreCase = true)
-                if (isDevEndpoint) {
-                    currentBaseUrl = Constants.CLOUD_PRODUCTION_URL
-                    retrofitInstance = null
-                    return
-                }
+            // Migrate away from deprecated vercel.app / loca.lt URLs automatically
+            val isDeprecatedHost = formatted.contains("vercel.app", ignoreCase = true) ||
+                    formatted.contains("loca.lt", ignoreCase = true)
+            val isDevEndpoint = !formatted.startsWith("https://", ignoreCase = true) ||
+                    formatted.contains("192.168.", ignoreCase = true) ||
+                    formatted.contains("10.0.2.2", ignoreCase = true) ||
+                    formatted.contains("localhost", ignoreCase = true)
+            if (isDeprecatedHost || (!com.gujaratpost.app.BuildConfig.DEBUG && isDevEndpoint)) {
+                prefs.edit()
+                    .remove(Constants.KEY_CUSTOM_SERVER_URL)
+                    .remove(Constants.KEY_ACTIVE_SERVER_URL)
+                    .apply()
+                currentBaseUrl = Constants.CLOUD_PRODUCTION_URL
+                retrofitInstance = null
+                return
             }
             currentBaseUrl = formatted
             retrofitInstance = null

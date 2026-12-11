@@ -9,15 +9,12 @@ object DateFormatter {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 
-    private val displayDateFormat = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("gu", "IN"))
-
     fun formatIsoDate(isoDate: String?): String {
         if (isoDate.isNullOrBlank()) return ""
         return try {
             val date = try {
                 isoFormat.parse(isoDate)
             } catch (e: Exception) {
-                // Fallback format without milliseconds
                 SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
                     timeZone = TimeZone.getTimeZone("UTC")
                 }.parse(isoDate)
@@ -27,11 +24,27 @@ object DateFormatter {
             val diff = now - date.time
 
             when {
-                diff < 60 * 1000 -> "હમણાં જ" // Just now
-                diff < 60 * 60 * 1000 -> "${diff / (60 * 1000)} મિનિટ પહેલા" // X minutes ago
-                diff < 24 * 60 * 60 * 1000 -> "${diff / (60 * 60 * 1000)} કલાક પહેલા" // X hours ago
-                diff < 7 * 24 * 60 * 60 * 1000 -> "${diff / (24 * 60 * 60 * 1000)} દિવસ પહેલા" // X days ago
-                else -> displayDateFormat.format(date)
+                diff < 60 * 1000 -> AppPreferences.ui("હમણાં જ", "अभी", "Just now")
+                diff < 60 * 60 * 1000 -> {
+                    val mins = diff / (60 * 1000)
+                    AppPreferences.ui("$mins મિનિટ પહેલા", "$mins मिनट पहले", "${mins}m ago")
+                }
+                diff < 24 * 60 * 60 * 1000 -> {
+                    val hrs = diff / (60 * 60 * 1000)
+                    AppPreferences.ui("$hrs કલાક પહેલા", "$hrs घंटे पहले", "${hrs}h ago")
+                }
+                diff < 7 * 24 * 60 * 60 * 1000 -> {
+                    val days = diff / (24 * 60 * 60 * 1000)
+                    AppPreferences.ui("$days દિવસ પહેલા", "$days दिन पहले", "${days}d ago")
+                }
+                else -> {
+                    val locale = when (AppPreferences.currentLanguage) {
+                        AppPreferences.LANG_HI -> Locale("hi", "IN")
+                        AppPreferences.LANG_EN -> Locale.ENGLISH
+                        else -> Locale("gu", "IN")
+                    }
+                    SimpleDateFormat("dd MMM yyyy, hh:mm a", locale).format(date)
+                }
             }
         } catch (e: Exception) {
             isoDate

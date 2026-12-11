@@ -154,7 +154,7 @@
                 android:textColor="@color/white"
                 android:textSize="16sp" />
 
-            <!-- 7. Gallery / Videos -->
+            <!-- 7. Photo Gallery -->
             <TextView
                 android:id="@+id/menu_drawer_gallery"
                 android:layout_width="match_parent"
@@ -163,7 +163,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:paddingHorizontal="24dp"
                 android:paddingVertical="14dp"
-                android:text="Gallery &amp; Videos (વીડિયો)"
+                android:text="Photo Gallery (ફોટો ગેલેરી)"
                 android:textColor="@color/white"
                 android:textSize="16sp" />
 
@@ -196,7 +196,142 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="12dp"
+                android:layout_marginVertical="10dp"
+                android:background="#262626" />
+
+            <!-- Cities Section Header -->
+            <TextView
+                android:id="@+id/tv_drawer_cities_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="6dp"
+                android:text="GUJARAT CITIES"
+                android:textColor="#94A3B8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_drawer_ahmedabad"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="અમદાવાદ (Ahmedabad)"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_surat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="સુરત (Surat)"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_rajkot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="રાજકોટ (Rajkot)"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_vadodara"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="વડોદરા (Vadodara)"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_gandhinagar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="ગાંધીનગર (Gandhinagar)"
+                android:textColor="@color/white"
+                android:textSize="15sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="10dp"
+                android:background="#262626" />
+
+            <!-- Website Portal Features -->
+            <TextView
+                android:id="@+id/tv_drawer_features_heading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="6dp"
+                android:text="SPECIAL SECTIONS"
+                android:textColor="#94A3B8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_drawer_epaper"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="12dp"
+                android:text="📰 E-Paper (ઈ-પેપર)"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_news_brief"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="12dp"
+                android:text="⚡ News Brief (ન્યૂઝ બ્રીફ)"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_shorts_watch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="12dp"
+                android:text="🎬 Videos &amp; Shorts (વીડિયો)"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_aqi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="12dp"
+                android:text="🌤️ Weather &amp; AQI (હવામાન)"
+                android:textColor="@color/white"
+                android:textSize="15.5sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="10dp"
                 android:background="#262626" />
 
             <!-- 10. Saved Articles with Bookmark Icon -->
@@ -227,7 +362,28 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
-            <!-- 11. Settings with Gear Icon -->
+            <!-- 11. Theme Toggle -->
+            <LinearLayout
+                android:id="@+id/menu_drawer_theme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="13dp">
+
+                <TextView
+                    android:id="@+id/tv_drawer_theme"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="🌙 Theme (ડાર્ક / લાઇટ)"
+                    android:textColor="@color/white"
+                    android:textSize="15.5sp" />
+            </LinearLayout>
+
+            <!-- 12. Settings with Gear Icon -->
             <LinearLayout
                 android:id="@+id/menu_drawer_settings"
                 android:layout_width="match_parent"
@@ -236,7 +392,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="24dp"
-                android:paddingVertical="14dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
                     android:layout_width="20dp"
@@ -246,14 +402,38 @@
                     app:tint="@color/white" />
 
                 <TextView
+                    android:id="@+id/tv_drawer_settings"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="14dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="Settings (સેટિંગ્સ)"
                     android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textSize="15.5sp" />
             </LinearLayout>
+
+            <!-- About & Contact -->
+            <TextView
+                android:id="@+id/menu_drawer_about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="About Us &amp; Policy"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/menu_drawer_contact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="11dp"
+                android:text="Contact Us"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp" />
 
         </LinearLayout>
     </ScrollView>
@@ -264,7 +444,7 @@
         android:layout_height="wrap_content"
         android:background="#0A0A0A"
         android:padding="14dp"
-        android:text="ગુજરાત પોસ્ટ • v1.0.0 Live"
+        android:text="ગુજરાત પોસ્ટ • v1.0.5 Live"
         android:textAlignment="center"
         android:textColor="#757575"
         android:textSize="11sp" />

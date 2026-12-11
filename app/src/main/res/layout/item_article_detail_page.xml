@@ -207,6 +207,7 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/tv_page_tags_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="સંબંધિત વિષયો:"
@@ -229,11 +230,50 @@
                 </HorizontalScrollView>
             </LinearLayout>
 
+            <!-- Related Stories ("આ પણ વાંચો") -->
+            <LinearLayout
+                android:id="@+id/layout_page_related"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingBottom="8dp">
+
+                    <View
+                        android:layout_width="4dp"
+                        android:layout_height="18dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_pill_category_red" />
+
+                    <TextView
+                        android:id="@+id/tv_page_related_header"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="આ પણ વાંચો"
+                        android:textColor="#B3121B"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/container_related_items"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- End of Article Verified Report Badge -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="24dp"
                 android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_article_verified"
                 android:gravity="center"
@@ -242,6 +282,7 @@
                 android:paddingVertical="12dp">
 
                 <TextView
+                    android:id="@+id/tv_page_verified_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="✓  ગુજરાત પોસ્ટ વિશેષ અહેવાલ • સત્યાપિત સમાચાર"

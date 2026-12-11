@@ -74,6 +74,20 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
+                <!-- Font Size Button -->
+                <TextView
+                    android:id="@+id/btn_font_size"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_category_inactive"
+                    android:gravity="center"
+                    android:paddingHorizontal="9dp"
+                    android:text="Aa+"
+                    android:textColor="#1E293B"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <!-- Bookmark Button -->
                 <ImageView
                     android:id="@+id/btn_bookmark"
@@ -126,6 +140,7 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <TextView
+            android:id="@+id/tv_swipe_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="← બીજા સમાચાર માટે સ્વાઇપ કરો →"

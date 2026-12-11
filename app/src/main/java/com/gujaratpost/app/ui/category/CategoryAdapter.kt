@@ -52,6 +52,7 @@ class CategoryAdapter(
                 it.slug.equals(target, ignoreCase = true) ||
                 it.name.equals(target, ignoreCase = true) ||
                 it.nameGu.equals(target, ignoreCase = true) ||
+                it.nameHi.equals(target, ignoreCase = true) ||
                 (target == "gujarat" && (it.slug?.contains("gujarat", ignoreCase = true) == true || it.nameGu?.contains("ગુજરાત") == true))
             }
         }
@@ -79,6 +80,7 @@ class CategoryAdapter(
                 it.slug.equals(target, ignoreCase = true) ||
                 it.name.equals(target, ignoreCase = true) ||
                 it.nameGu.equals(target, ignoreCase = true) ||
+                it.nameHi.equals(target, ignoreCase = true) ||
                 (target == "gujarat" && (it.slug?.contains("gujarat", ignoreCase = true) == true || it.nameGu?.contains("ગુજરાત") == true))
             }
         }.coerceAtLeast(0)

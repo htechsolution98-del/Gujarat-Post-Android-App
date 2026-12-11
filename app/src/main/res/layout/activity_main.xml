@@ -90,6 +90,25 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <!-- Language Switcher Capsule (ગુ / हिं / EN) -->
+                <TextView
+                    android:id="@+id/btn_lang_toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_category_inactive"
+                    android:fontFamily="sans-serif-black"
+                    android:gravity="center"
+                    android:minWidth="42dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="ગુ"
+                    android:textColor="#0F172A"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/btn_search"
+                    app:layout_constraintTop_toTopOf="parent" />
+
                 <!-- Search Action Button -->
                 <ImageView
                     android:id="@+id/btn_search"

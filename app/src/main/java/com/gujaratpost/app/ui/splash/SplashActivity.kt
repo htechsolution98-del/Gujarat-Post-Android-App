@@ -11,6 +11,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.gujaratpost.app.databinding.ActivitySplashBinding
 import com.gujaratpost.app.ui.MainActivity
 import com.gujaratpost.app.ui.detail.ArticleDetailActivity
+import com.gujaratpost.app.ui.gallery.GalleryActivity
+import com.gujaratpost.app.ui.portal.WebPortalActivity
+import com.gujaratpost.app.utils.Constants
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -93,7 +96,20 @@ class SplashActivity : AppCompatActivity() {
         // Deep link routing: check if incoming intent targets an article
         val targetIntent = if (incomingAction == Intent.ACTION_VIEW && incomingData != null) {
             val path = incomingData.path.orEmpty()
-            if (path.startsWith("/news") || path.startsWith("/article")) {
+            if (path.startsWith("/news-brief") || path.startsWith("/epaper") || path.startsWith("/shorts") || path.startsWith("/watch") || path.startsWith("/aqi")) {
+                Intent(this, WebPortalActivity::class.java).apply {
+                    action = incomingAction
+                    data = incomingData
+                    putExtra(Constants.EXTRA_WEB_URL, incomingData.toString())
+                    incomingExtras?.let { putExtras(it) }
+                }
+            } else if (path.startsWith("/photos")) {
+                Intent(this, GalleryActivity::class.java).apply {
+                    action = incomingAction
+                    data = incomingData
+                    incomingExtras?.let { putExtras(it) }
+                }
+            } else if (path.startsWith("/news") || path.startsWith("/article")) {
                 Intent(this, ArticleDetailActivity::class.java).apply {
                     action = incomingAction
                     data = incomingData

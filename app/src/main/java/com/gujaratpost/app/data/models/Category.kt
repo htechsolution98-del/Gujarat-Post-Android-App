@@ -1,6 +1,7 @@
 package com.gujaratpost.app.data.models
 
 import com.google.gson.annotations.SerializedName
+import com.gujaratpost.app.utils.AppPreferences
 
 data class Category(
     @SerializedName("id")
@@ -27,11 +28,12 @@ data class Category(
     @SerializedName("isActive")
     val isActive: Boolean = true
 ) {
-    /**
-     * Display name prioritizing Gujarati translation
-     */
     val displayName: String
-        get() = nameGu?.takeIf { it.isNotBlank() } ?: name
+        get() = when (AppPreferences.currentLanguage) {
+            AppPreferences.LANG_HI -> nameHi?.takeIf { it.isNotBlank() } ?: name
+            AppPreferences.LANG_EN -> name
+            else -> nameGu?.takeIf { it.isNotBlank() } ?: name
+        }
 }
 
 data class CategoriesResponseData(

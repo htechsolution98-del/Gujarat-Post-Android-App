@@ -1,28 +1,35 @@
 package com.gujaratpost.app.ui.detail
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Build
 import android.text.Html
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.gujaratpost.app.R
 import com.gujaratpost.app.data.models.Article
 import com.gujaratpost.app.databinding.ItemArticleDetailPageBinding
+import com.gujaratpost.app.utils.AppPreferences
 import com.gujaratpost.app.utils.DateFormatter
 
 class ArticlePagerAdapter(
-    initialArticles: List<Article>
+    initialArticles: List<Article>,
+    private val onRelatedArticleClick: (Article) -> Unit = {}
 ) : RecyclerView.Adapter<ArticlePagerAdapter.ArticlePageViewHolder>() {
 
     companion object {
         const val PAYLOAD_CONTENT_UPDATE = "PAYLOAD_CONTENT_UPDATE"
+        const val PAYLOAD_RELATED_UPDATE = "PAYLOAD_RELATED_UPDATE"
     }
 
     private val articles = initialArticles.toMutableList()
+    private val relatedMap = mutableMapOf<String, List<Article>>()
 
     fun updateArticleAt(position: Int, fullArticle: Article) {
         if (position in 0 until articles.size) {
@@ -30,8 +37,20 @@ class ArticlePagerAdapter(
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 try {
                     notifyItemChanged(position, PAYLOAD_CONTENT_UPDATE)
-                } catch (e: Throwable) {
-                    android.util.Log.e("ArticlePagerAdapter", "Failed to notify item changed", e)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+    }
+
+    fun updateRelatedAt(position: Int, articleIdOrSlug: String, related: List<Article>) {
+        if (articleIdOrSlug.isBlank()) return
+        relatedMap[articleIdOrSlug] = related
+        if (position in 0 until articles.size) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    notifyItemChanged(position, PAYLOAD_RELATED_UPDATE)
+                } catch (_: Throwable) {
                 }
             }
         }
@@ -57,6 +76,8 @@ class ArticlePagerAdapter(
     ) {
         if (payloads.contains(PAYLOAD_CONTENT_UPDATE)) {
             holder.updateContentOnly(articles[position])
+        } else if (payloads.contains(PAYLOAD_RELATED_UPDATE)) {
+            holder.bindRelated(articles[position])
         } else {
             super.onBindViewHolder(holder, position, payloads)
         }
@@ -78,8 +99,7 @@ class ArticlePagerAdapter(
             try {
                 Glide.with(context).clear(binding.ivPageImage)
                 Glide.with(context).clear(binding.ivPageAuthorAvatar)
-            } catch (e: Throwable) {
-                // Safe fallback
+            } catch (_: Throwable) {
             }
         }
 
@@ -87,12 +107,11 @@ class ArticlePagerAdapter(
             try {
                 val currentScrollY = binding.root.scrollY
 
-                // Full formatted body content (HTML or clean plain text paragraphs)
                 val rawContent = article.displayContent.trim()
                 val hasHtml = rawContent.contains("<p>", ignoreCase = true) ||
-                              rawContent.contains("<br", ignoreCase = true) ||
-                              rawContent.contains("<div>", ignoreCase = true) ||
-                              rawContent.contains("<span>", ignoreCase = true)
+                    rawContent.contains("<br", ignoreCase = true) ||
+                    rawContent.contains("<div>", ignoreCase = true) ||
+                    rawContent.contains("<span>", ignoreCase = true)
 
                 val formatted = if (hasHtml) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -105,66 +124,123 @@ class ArticlePagerAdapter(
                     rawContent
                 }
                 binding.tvPageContent.text = formatted
+                binding.tvPageContent.textSize = AppPreferences.getReaderBodyTextSizeSp()
 
-                // Lead excerpt callout
                 val excerpt = article.displayExcerpt.trim()
                 if (excerpt.isNotBlank() && excerpt != rawContent && excerpt != article.displayTitle.trim()) {
                     binding.layoutPageExcerpt.visibility = View.VISIBLE
                     binding.tvPageExcerpt.text = excerpt
+                    binding.tvPageExcerpt.textSize = AppPreferences.getReaderExcerptTextSizeSp()
                 } else {
                     binding.layoutPageExcerpt.visibility = View.GONE
                 }
 
-                // Tags Chips
-                val tagsList = article.safeTags
-                if (tagsList.isNotEmpty()) {
-                    binding.layoutPageTags.visibility = View.VISIBLE
-                    binding.containerTagChips.removeAllViews()
-                    for (t in tagsList) {
-                        val chip = android.widget.TextView(context).apply {
-                            text = if (t.startsWith("#")) t else "#$t"
-                            setBackgroundResource(R.drawable.bg_chip_tag)
-                            setPadding(24, 12, 24, 12)
-                            setTextColor(android.graphics.Color.parseColor("#334155"))
-                            textSize = 12f
-                            val lp = android.widget.LinearLayout.LayoutParams(
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply {
-                                setMargins(0, 0, 16, 0)
-                            }
-                            layoutParams = lp
-                        }
-                        binding.containerTagChips.addView(chip)
-                    }
-                } else {
-                    binding.layoutPageTags.visibility = View.GONE
-                }
+                bindTags(article)
+                bindMeta(article)
+                bindRelated(article)
 
-                // Reading time & location
-                val loc = article.location?.trim().orEmpty()
-                if (loc.isNotBlank()) {
-                    binding.tvPageLocation.visibility = View.VISIBLE
-                    binding.tvPageLocation.text = "📍 $loc"
-                }
-                val rTime = article.readingTime ?: 3
-                binding.tvPageReadingTime.visibility = View.VISIBLE
-                binding.tvPageReadingTime.text = "⏱️ $rTime મિનિટ"
-
-                // Views
-                val viewsNum = article.views ?: 0L
-                val viewCountNum = article.viewCount ?: 0L
-                val viewCount = if (viewsNum > 0) viewsNum else viewCountNum
-                binding.tvPageViews.text = if (viewCount > 0) "👁️ $viewCount" else ""
-
-                // Restore scroll position after content inflation to avoid jumping
                 if (currentScrollY > 0) {
-                    binding.root.post {
-                        binding.root.scrollY = currentScrollY
-                    }
+                    binding.root.post { binding.root.scrollY = currentScrollY }
                 }
             } catch (e: Throwable) {
                 android.util.Log.e("ArticlePagerAdapter", "Error in updateContentOnly", e)
+            }
+        }
+
+        private fun bindMeta(article: Article) {
+            val loc = article.location?.trim().orEmpty()
+            if (loc.isNotBlank()) {
+                binding.tvPageLocation.visibility = View.VISIBLE
+                binding.tvPageLocation.text = "📍 $loc"
+            } else {
+                binding.tvPageLocation.visibility = View.GONE
+            }
+            val rTime = article.readingTime ?: 3
+            binding.tvPageReadingTime.visibility = View.VISIBLE
+            binding.tvPageReadingTime.text = AppPreferences.ui(
+                "⏱️ $rTime મિનિટ",
+                "⏱️ $rTime मिनट",
+                "⏱️ $rTime min"
+            )
+            val viewCount = if (article.views > 0) article.views else article.viewCount
+            binding.tvPageViews.text = if (viewCount > 0) "👁️ $viewCount" else ""
+        }
+
+        private fun bindTags(article: Article) {
+            val tagsList = article.safeTags
+            if (tagsList.isNotEmpty()) {
+                binding.layoutPageTags.visibility = View.VISIBLE
+                binding.tvPageTagsLabel.text = AppPreferences.ui("સંબંધિત વિષયો:", "संबंधित विषय:", "Topics:")
+                binding.containerTagChips.removeAllViews()
+                for (t in tagsList) {
+                    val chip = TextView(context).apply {
+                        text = if (t.startsWith("#")) t else "#$t"
+                        setBackgroundResource(R.drawable.bg_chip_tag)
+                        setPadding(24, 12, 24, 12)
+                        setTextColor(Color.parseColor("#334155"))
+                        textSize = 12f
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(0, 0, 16, 0) }
+                    }
+                    binding.containerTagChips.addView(chip)
+                }
+            } else {
+                binding.layoutPageTags.visibility = View.GONE
+            }
+        }
+
+        fun bindRelated(article: Article) {
+            val key = article.safeSlug.ifBlank { article.safeId }
+            val related = relatedMap[key].orEmpty()
+            if (related.isEmpty()) {
+                binding.layoutPageRelated.visibility = View.GONE
+                return
+            }
+
+            binding.layoutPageRelated.visibility = View.VISIBLE
+            binding.tvPageRelatedHeader.text = AppPreferences.ui("આ પણ વાંચો", "यह भी पढ़ें", "Also Read")
+            binding.containerRelatedItems.removeAllViews()
+
+            val density = context.resources.displayMetrics.density
+            for (rel in related.take(5)) {
+                val card = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundResource(R.drawable.bg_author_card)
+                    setPadding(
+                        (12 * density).toInt(),
+                        (10 * density).toInt(),
+                        (12 * density).toInt(),
+                        (10 * density).toInt()
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(0, 0, 0, (8 * density).toInt()) }
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { onRelatedArticleClick(rel) }
+                }
+
+                val catTv = TextView(context).apply {
+                    text = rel.categoryName
+                    textSize = 10.5f
+                    setTextColor(Color.parseColor("#B3121B"))
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                }
+
+                val titleTv = TextView(context).apply {
+                    text = rel.displayTitle
+                    textSize = 14f
+                    setTextColor(Color.parseColor("#0F172A"))
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setPadding(0, (3 * density).toInt(), 0, 0)
+                }
+
+                card.addView(catTv)
+                card.addView(titleTv)
+                binding.containerRelatedItems.addView(card)
             }
         }
 
@@ -172,33 +248,19 @@ class ArticlePagerAdapter(
             try {
                 binding.tvPageTitle.text = article.displayTitle
                 binding.tvPageCategory.text = article.categoryName
-
-                // Location
-                val loc = article.location?.trim().orEmpty()
-                if (loc.isNotBlank()) {
-                    binding.tvPageLocation.visibility = View.VISIBLE
-                    binding.tvPageLocation.text = "📍 $loc"
-                } else {
-                    binding.tvPageLocation.visibility = View.GONE
-                }
-
-                // Reading time
-                val rTime = article.readingTime ?: 3
-                binding.tvPageReadingTime.visibility = View.VISIBLE
-                binding.tvPageReadingTime.text = "⏱️ $rTime મિનિટ"
+                bindMeta(article)
 
                 val dateStr = DateFormatter.formatIsoDate(article.publishedAt ?: article.createdAt)
                 binding.tvPageDate.text = dateStr
 
-                val viewsNum = article.views ?: 0L
-                val viewCountNum = article.viewCount ?: 0L
-                val viewCount = if (viewsNum > 0) viewsNum else viewCountNum
-                binding.tvPageViews.text = if (viewCount > 0) "👁️ $viewCount" else ""
-
-                // Author Profile
                 val author = article.author
-                val authorName = author?.displayName ?: "ગુજરાત પોસ્ટ બ્યુરો"
-                binding.tvPageAuthor.text = "રિપોર્ટ: $authorName"
+                val authorName = author?.displayName ?: AppPreferences.ui(
+                    "ગુજરાત પોસ્ટ બ્યુરો",
+                    "गुजरात पोस्ट ब्यूरो",
+                    "Gujarat Post Bureau"
+                )
+                val reportPrefix = AppPreferences.ui("રિપોર્ટ:", "रिपोर्ट:", "By:")
+                binding.tvPageAuthor.text = "$reportPrefix $authorName"
 
                 val role = author?.displayDesignation?.trim().orEmpty()
                 if (role.isNotBlank()) {
@@ -208,8 +270,8 @@ class ArticlePagerAdapter(
                     binding.tvPageAuthorRole.visibility = View.GONE
                 }
 
-                val authorImgUrl = author?.image?.trim().orEmpty()
-                if (authorImgUrl.isNotBlank()) {
+                val authorImgUrl = author?.resolvedImageUrl
+                if (!authorImgUrl.isNullOrBlank()) {
                     Glide.with(context)
                         .load(authorImgUrl)
                         .override(120, 120)
@@ -221,21 +283,20 @@ class ArticlePagerAdapter(
                     binding.ivPageAuthorAvatar.setImageResource(R.drawable.ic_author_default)
                 }
 
-                // Lead excerpt callout
                 val excerpt = article.displayExcerpt.trim()
                 val rawContent = article.displayContent.trim()
                 if (excerpt.isNotBlank() && excerpt != rawContent && excerpt != article.displayTitle.trim()) {
                     binding.layoutPageExcerpt.visibility = View.VISIBLE
                     binding.tvPageExcerpt.text = excerpt
+                    binding.tvPageExcerpt.textSize = AppPreferences.getReaderExcerptTextSizeSp()
                 } else {
                     binding.layoutPageExcerpt.visibility = View.GONE
                 }
 
-                // Full formatted body content (HTML or clean plain text paragraphs)
                 val hasHtml = rawContent.contains("<p>", ignoreCase = true) ||
-                              rawContent.contains("<br", ignoreCase = true) ||
-                              rawContent.contains("<div>", ignoreCase = true) ||
-                              rawContent.contains("<span>", ignoreCase = true)
+                    rawContent.contains("<br", ignoreCase = true) ||
+                    rawContent.contains("<div>", ignoreCase = true) ||
+                    rawContent.contains("<span>", ignoreCase = true)
 
                 val formatted = if (hasHtml) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -248,34 +309,17 @@ class ArticlePagerAdapter(
                     rawContent
                 }
                 binding.tvPageContent.text = formatted
+                binding.tvPageContent.textSize = AppPreferences.getReaderBodyTextSizeSp()
 
-                // Tags Chips - Safe accessor prevents any NullPointerException
-                val tagsList = article.safeTags
-                if (tagsList.isNotEmpty()) {
-                    binding.layoutPageTags.visibility = View.VISIBLE
-                    binding.containerTagChips.removeAllViews()
-                    for (t in tagsList) {
-                        val chip = android.widget.TextView(context).apply {
-                            text = if (t.startsWith("#")) t else "#$t"
-                            setBackgroundResource(R.drawable.bg_chip_tag)
-                            setPadding(24, 12, 24, 12)
-                            setTextColor(android.graphics.Color.parseColor("#334155"))
-                            textSize = 12f
-                            val lp = android.widget.LinearLayout.LayoutParams(
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply {
-                                setMargins(0, 0, 16, 0)
-                            }
-                            layoutParams = lp
-                        }
-                        binding.containerTagChips.addView(chip)
-                    }
-                } else {
-                    binding.layoutPageTags.visibility = View.GONE
-                }
+                binding.tvPageVerifiedBadge.text = AppPreferences.ui(
+                    "✓  ગુજરાત પોસ્ટ વિશેષ અહેવાલ • સત્યાપિત સમાચાર",
+                    "✓  गुजरात पोस्ट विशेष रिपोर्ट • सत्यापित समाचार",
+                    "✓  Gujarat Post Verified News Report"
+                )
 
-                // Cover Image with Downsampling and Progressive loading
+                bindTags(article)
+                bindRelated(article)
+
                 val imageUrl = article.resolvedImageUrl
                 if (!imageUrl.isNullOrBlank()) {
                     binding.ivPageImage.visibility = View.VISIBLE
@@ -296,7 +340,8 @@ class ArticlePagerAdapter(
                 try {
                     binding.tvPageTitle.text = article.displayTitle
                     binding.tvPageContent.text = article.displayContent
-                } catch (e2: Throwable) {}
+                } catch (_: Throwable) {
+                }
             }
         }
     }

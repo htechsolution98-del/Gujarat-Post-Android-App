@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.gujaratpost.app.R
 import com.gujaratpost.app.data.ArticleRepository
 import com.gujaratpost.app.data.api.RetrofitClient
+import com.gujaratpost.app.data.models.AdvertisementItem
 import com.gujaratpost.app.data.models.Article
 import com.gujaratpost.app.data.models.Category
 import com.gujaratpost.app.data.models.Reel
@@ -22,6 +23,8 @@ import com.gujaratpost.app.databinding.FragmentHomeBinding
 import com.gujaratpost.app.ui.MainActivity
 import com.gujaratpost.app.ui.category.CategoryAdapter
 import com.gujaratpost.app.ui.detail.ArticleDetailActivity
+import com.gujaratpost.app.ui.portal.WebPortalActivity
+import com.gujaratpost.app.utils.AppPreferences
 import com.gujaratpost.app.utils.Constants
 import com.gujaratpost.app.utils.NewsCacheManager
 import kotlinx.coroutines.Job
@@ -34,10 +37,10 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    // Section Adapters matching website portal structure
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var breakingHeaderAdapter: BreakingNewsHeaderAdapter
     private lateinit var heroCarouselAdapter: HeroCarouselAdapter
+    private lateinit var adBannerAdapter: AdBannerAdapter
     private lateinit var topStoriesAdapter: TopStoriesHeaderAdapter
     private lateinit var reelsAdapter: ReelsHeaderAdapter
     private lateinit var mostReadAdapter: MostReadHeaderAdapter
@@ -46,81 +49,23 @@ class HomeFragment : Fragment() {
     private lateinit var articleAdapter: ArticleAdapter
     private lateinit var footerLoadingAdapter: FooterLoadingAdapter
 
-    // State
     private var selectedCategorySlug: String? = null
     private var heroArticles: List<Article> = emptyList()
     private var topStoriesList: List<Article> = emptyList()
     private var mostReadList: List<Article> = emptyList()
     private var currentFeedArticles: List<Article> = emptyList()
+    private var currentReelsList: List<Reel> = emptyList()
+    private var currentVideosList: List<Video> = emptyList()
 
-    // Pagination & Search state
     private var currentPage: Int = 1
     private var isLoadingMore: Boolean = false
     private var hasMorePages: Boolean = true
     private var currentSearchQuery: String? = null
 
-    // Rotator jobs
     private var breakingArticles: List<Article> = emptyList()
     private var currentBreakingIndex: Int = 0
     private var breakingRotatorJob: Job? = null
     private var heroRotatorJob: Job? = null
-
-    // Fallback data for Reels & Videos to guarantee rich website look even offline
-    private val fallbackReels = listOf(
-        Reel(
-            id = "demo-1",
-            heading = "Gujarat Post Daily News Highlights",
-            headingGu = "ગુજરાત પોસ્ટ દૈનિક સમાચાર હાઇલાઇટ્સ",
-            instaUrl = "https://www.instagram.com/gujaratpost.in/",
-            thumbnail = "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=600&auto=format&fit=crop&q=80",
-            views = 45200L
-        ),
-        Reel(
-            id = "demo-2",
-            heading = "Breaking Politics & City News",
-            headingGu = "રાજકારણ અને શહેરના તાજા સમાચાર",
-            instaUrl = "https://www.instagram.com/gujaratpost.in/",
-            thumbnail = "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=600&auto=format&fit=crop&q=80",
-            views = 82100L
-        ),
-        Reel(
-            id = "demo-3",
-            heading = "Live Weather & Special Ground Report",
-            headingGu = "હવામાન અને ખાસ ગ્રાઉન્ડ રિપોર્ટ",
-            instaUrl = "https://www.instagram.com/gujaratpost.in/",
-            thumbnail = "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=600&auto=format&fit=crop&q=80",
-            views = 63400L
-        ),
-        Reel(
-            id = "demo-4",
-            heading = "Gujarat Business & Market Updates",
-            headingGu = "ગુજરાત વ્યાપાર અને બજાર સમાચાર",
-            instaUrl = "https://www.instagram.com/gujaratpost.in/",
-            thumbnail = "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=600&auto=format&fit=crop&q=80",
-            views = 38900L
-        )
-    )
-
-    private val fallbackVideos = listOf(
-        Video(
-            id = "v-1",
-            titleGu = "ગુજરાત પોસ્ટ વિશેષ: રાજ્યના મુખ્ય ઘટનાક્રમ અને વિશ્લેષણ",
-            youtubeId = "A_5vL-ngK4M",
-            duration = "03:45"
-        ),
-        Video(
-            id = "v-2",
-            titleGu = "અમદાવાદ મેગા ડેવલપમેન્ટ પ્રોજેક્ટ ગ્રાઉન્ડ રિપોર્ટ",
-            youtubeId = "dQw4w9WgXcQ",
-            duration = "02:15"
-        ),
-        Video(
-            id = "v-3",
-            titleGu = "સુરત ડાયમંડ બુર્સ અને ગુજરાત વેપાર સમાચાર",
-            youtubeId = "3JZ_D3ELwOQ",
-            duration = "04:10"
-        )
-    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -134,21 +79,14 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 0. Restore saved server preferences if any
         RetrofitClient.initFromPreferences(requireContext())
 
-        // 1. Initialize pinned category ticker bar immediately with defaults
         setupCategoriesBar()
-
-        // 2. Initialize unified virtualized RecyclerView feed with ConcatAdapter
         setupRecyclerView()
         setupSwipeRefresh()
         setupInfiniteScroll()
 
-        // 3. Instant offline cache load
         loadCachedData()
-
-        // 4. Fresh live network fetch
         loadData(isPullToRefresh = false)
     }
 
@@ -158,16 +96,58 @@ class HomeFragment : Fragment() {
         }
     }
 
+    fun onLanguageChanged() {
+        if (_binding == null) return
+        categoryAdapter.notifyDataSetChanged()
+        breakingHeaderAdapter.notifyDataSetChanged()
+        heroCarouselAdapter.notifyDataSetChanged()
+        topStoriesAdapter.notifyDataSetChanged()
+        reelsAdapter.notifyDataSetChanged()
+        mostReadAdapter.notifyDataSetChanged()
+        videosAdapter.notifyDataSetChanged()
+        articleAdapter.notifyDataSetChanged()
+
+        if (!currentSearchQuery.isNullOrBlank()) {
+            sectionHeaderAdapter.setTitle(
+                AppPreferences.ui(
+                    "શોધ પરિણામો: \"$currentSearchQuery\"",
+                    "खोज परिणाम: \"$currentSearchQuery\"",
+                    "Search: \"$currentSearchQuery\""
+                ),
+                AppPreferences.ui("પરિણામ", "परिणाम", "Results")
+            )
+        } else if (selectedCategorySlug != null && selectedCategorySlug != "all") {
+            val catName = categoryAdapter.findCategoryNameBySlug(selectedCategorySlug)
+                ?: AppPreferences.ui("સમાચાર", "समाचार", "News")
+            sectionHeaderAdapter.setTitle(
+                AppPreferences.ui("$catName સમાચાર", "$catName समाचार", "$catName News"),
+                AppPreferences.ui("કૅટેગરી", "श्रेणी", "Category")
+            )
+        } else {
+            sectionHeaderAdapter.setTitle(
+                AppPreferences.ui("તાજા સમાચાર ફિડ", "ताज़ा समाचार फ़ीड", "Latest News Feed"),
+                AppPreferences.ui("નવીનતમ", "नवीनतम", "Latest")
+            )
+        }
+    }
+
     private fun getDefaultCategories(): List<Category> {
         return listOf(
-            Category(id = "all", name = "All", nameGu = getString(R.string.cat_all), slug = "all"),
-            Category(id = "cat-breaking", name = "Breaking News", nameGu = getString(R.string.breaking_news_badge), slug = "breaking-news"),
-            Category(id = "cat-gujarat", name = "Gujarat", nameGu = getString(R.string.cat_gujarat), slug = "gujarat"),
-            Category(id = "cat-sports", name = "Sports", nameGu = getString(R.string.cat_sports), slug = "sports"),
-            Category(id = "cat-business", name = "Business", nameGu = getString(R.string.cat_business), slug = "business"),
-            Category(id = "cat-national", name = "National", nameGu = getString(R.string.cat_national), slug = "national"),
-            Category(id = "cat-world", name = "World", nameGu = getString(R.string.cat_world), slug = "world"),
-            Category(id = "cat-entertainment", name = "Entertainment", nameGu = getString(R.string.cat_entertainment), slug = "entertainment")
+            Category(id = "all", name = "All", nameGu = "બધા", nameHi = "सभी", slug = "all"),
+            Category(id = "cat-gujarat", name = "Gujarat", nameGu = "ગુજરાત", nameHi = "गुजरात", slug = "gujarat"),
+            Category(id = "cat-ahmedabad", name = "Ahmedabad", nameGu = "અમદાવાદ", nameHi = "अहमदाबाद", slug = "ahmedabad"),
+            Category(id = "cat-surat", name = "Surat", nameGu = "સુરત", nameHi = "सूरत", slug = "surat"),
+            Category(id = "cat-rajkot", name = "Rajkot", nameGu = "રાજકોટ", nameHi = "राजकोट", slug = "rajkot"),
+            Category(id = "cat-vadodara", name = "Vadodara", nameGu = "વડોદરા", nameHi = "वडोदरा", slug = "vadodara"),
+            Category(id = "cat-gandhinagar", name = "Gandhinagar", nameGu = "ગાંધીનગર", nameHi = "गांधीनगर", slug = "gandhinagar"),
+            Category(id = "cat-national", name = "India", nameGu = "ભારત", nameHi = "भारत", slug = "national"),
+            Category(id = "cat-world", name = "World", nameGu = "વિશ્વ", nameHi = "विश्व", slug = "world"),
+            Category(id = "cat-politics", name = "Politics", nameGu = "રાજકારણ", nameHi = "राजनीति", slug = "politics"),
+            Category(id = "cat-crime", name = "Crime", nameGu = "ક્રાઇમ", nameHi = "अपराध", slug = "crime"),
+            Category(id = "cat-business", name = "Business", nameGu = "બિઝનેસ", nameHi = "बिज़नेस", slug = "business"),
+            Category(id = "cat-sports", name = "Sports", nameGu = "રમતગમત", nameHi = "खेल", slug = "sports"),
+            Category(id = "cat-entertainment", name = "Entertainment", nameGu = "મનોરંજન", nameHi = "मनोरंजन", slug = "entertainment"),
+            Category(id = "cat-fact-check", name = "Fact Check", nameGu = "ફેક્ટ ચેક", nameHi = "फैक्ट चेक", slug = "fact-check")
         )
     }
 
@@ -175,7 +155,7 @@ class HomeFragment : Fragment() {
         val initialList = getDefaultCategories()
         categoryAdapter = CategoryAdapter(initialList) { category ->
             val slug = category?.slug ?: "all"
-            val name = category?.displayName ?: "બધા"
+            val name = category?.displayName ?: AppPreferences.ui("બધા", "सभी", "All")
             filterByCategory(slug, name)
         }
         binding.rvCategories.apply {
@@ -186,61 +166,50 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupRecyclerView() {
-        // 1. Live Breaking News ticker
         breakingHeaderAdapter = BreakingNewsHeaderAdapter { article ->
             openArticleDetail(article)
         }
 
-        // 2. Featured Hero Carousel (Top 5 stories)
         heroCarouselAdapter = HeroCarouselAdapter { article ->
             openArticleDetail(article)
         }
 
-        // 3. "ટોપ સમાચાર" (Top Stories) Horizontal strip
+        adBannerAdapter = AdBannerAdapter { ad ->
+            openAdLink(ad)
+        }
+
         topStoriesAdapter = TopStoriesHeaderAdapter(
             onArticleClick = { article -> openArticleDetail(article) },
-            onViewAllClick = { filterByCategory("gujarat", "ગુજરાત") }
+            onViewAllClick = { filterByCategory("gujarat", AppPreferences.ui("ગુજરાત", "गुजरात", "Gujarat")) }
         )
 
-        // 4. "ઇન્સ્ટાગ્રામ રીલ્સ" (Instagram Reels) Horizontal strip
         reelsAdapter = ReelsHeaderAdapter(
             onReelClick = { reel -> openReel(reel) },
             onViewAllClick = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/gujaratpost.in/"))
-                startActivity(intent)
+                openInPortal("/instagram", AppPreferences.ui("ઇન્સ્ટાગ્રામ રીલ્સ", "इंस्टाग्राम रील्स", "Instagram Reels"))
             }
         )
 
-        // 5. "સૌથી વધુ વંચાયેલા" (Most Read / Trending #1..#4)
         mostReadAdapter = MostReadHeaderAdapter(
             onArticleClick = { article -> openArticleDetail(article) },
-            onViewAllClick = { filterByCategory("trending", "ટ્રેન્ડિંગ") }
+            onViewAllClick = { filterByCategory("trending", AppPreferences.ui("ટ્રેન્ડિંગ", "ट्रेंडिंग", "Trending")) }
         )
 
-        // 6. "વીડિયો ડેસ્ક" (Videos) Horizontal strip
         videosAdapter = VideosHeaderAdapter(
             onVideoClick = { video -> openVideo(video) },
             onViewAllClick = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/@Gujaratpostnews"))
-                startActivity(intent)
+                openInPortal("/videos", AppPreferences.ui("વીડિયો ડેસ્ક", "वीडियो डेस्क", "Videos"))
             }
         )
 
-        // 7. Section Header for the main infinite feed
         sectionHeaderAdapter = SectionHeaderAdapter()
-
-        // 8. Main infinite scrolling feed adapter
-        articleAdapter = ArticleAdapter { article ->
-            openArticleDetail(article)
-        }
-
-        // 9. Footer loading and "all caught up" indicator
+        articleAdapter = ArticleAdapter { article -> openArticleDetail(article) }
         footerLoadingAdapter = FooterLoadingAdapter()
 
-        // ConcatAdapter joins all components in exact website order
         val concatAdapter = ConcatAdapter(
             breakingHeaderAdapter,
             heroCarouselAdapter,
+            adBannerAdapter,
             topStoriesAdapter,
             reelsAdapter,
             mostReadAdapter,
@@ -253,7 +222,7 @@ class HomeFragment : Fragment() {
         binding.rvArticles.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = concatAdapter
-            setHasFixedSize(true)
+            setHasFixedSize(false)
             setItemViewCacheSize(10)
         }
 
@@ -274,13 +243,12 @@ class HomeFragment : Fragment() {
         binding.rvArticles.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
-                if (dy <= 0) return // Only check on downward scroll
+                if (dy <= 0) return
 
                 val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
                 val totalItemCount = layoutManager.itemCount
                 val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
 
-                // Guard against duplicate / concurrent loads
                 if (!isLoadingMore && hasMorePages && totalItemCount > 0 && lastVisibleItem >= totalItemCount - 4) {
                     loadNextPage()
                 }
@@ -293,14 +261,11 @@ class HomeFragment : Fragment() {
             val cached = NewsCacheManager.getCachedArticles(requireContext())
             if (cached.isNotEmpty()) {
                 distributeHomeArticles(cached)
-                reelsAdapter.submitReels(fallbackReels)
-                videosAdapter.submitVideos(fallbackVideos)
                 binding.progressLoading.visibility = View.GONE
                 binding.layoutError.visibility = View.GONE
                 updateRepositoryArticles()
             }
-        } catch (e: Exception) {
-            // Ignore cache read failures
+        } catch (_: Exception) {
         }
     }
 
@@ -314,7 +279,6 @@ class HomeFragment : Fragment() {
 
         if (_binding != null) {
             val lookupSlug = categorySlug ?: "all"
-
             val pos = categoryAdapter.selectCategoryBySlug(lookupSlug)
             if (pos >= 0) {
                 binding.rvCategories.smoothScrollToPosition(pos)
@@ -323,9 +287,9 @@ class HomeFragment : Fragment() {
             (activity as? MainActivity)?.highlightDrawerCategoryBySlug(lookupSlug)
 
             val headerText = if (!categoryName.isNullOrBlank() && lookupSlug != "all") {
-                "$categoryName સમાચાર"
+                AppPreferences.ui("$categoryName સમાચાર", "$categoryName समाचार", "$categoryName News")
             } else {
-                getString(R.string.latest_news_title)
+                AppPreferences.ui("તાજા સમાચાર ફિડ", "ताज़ा समाचार फ़ीड", "Latest News Feed")
             }
             sectionHeaderAdapter.setTitle(headerText)
 
@@ -343,7 +307,7 @@ class HomeFragment : Fragment() {
     fun searchArticles(query: String) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) {
-            filterByCategory("all", "બધા")
+            filterByCategory("all", AppPreferences.ui("બધા", "सभी", "All"))
             return
         }
 
@@ -352,7 +316,6 @@ class HomeFragment : Fragment() {
         currentPage = 1
         hasMorePages = true
 
-        // In search mode, collapse promotional portal strips and show results feed
         heroCarouselAdapter.submitHeroArticles(emptyList())
         topStoriesAdapter.submitArticles(emptyList())
         reelsAdapter.submitReels(emptyList())
@@ -360,7 +323,10 @@ class HomeFragment : Fragment() {
         videosAdapter.submitVideos(emptyList())
         footerLoadingAdapter.setState(loading = false, showNoMore = false)
 
-        sectionHeaderAdapter.setTitle("શોધ પરિણામ: \"$trimmed\"", "પરિણામ")
+        sectionHeaderAdapter.setTitle(
+            AppPreferences.ui("શોધ પરિણામ: \"$trimmed\"", "खोज परिणाम: \"$trimmed\"", "Results: \"$trimmed\""),
+            AppPreferences.ui("પરિણામ", "परिणाम", "Results")
+        )
         binding.progressLoading.visibility = View.VISIBLE
         binding.layoutError.visibility = View.GONE
 
@@ -380,31 +346,19 @@ class HomeFragment : Fragment() {
         hasMorePages = true
         footerLoadingAdapter.setState(loading = false, showNoMore = false)
 
-        // 1. Fetch main articles
         lifecycleScope.launch {
             fetchArticles(selectedCategorySlug, page = 1, isAppend = false, query = currentSearchQuery)
             binding.progressLoading.visibility = View.GONE
             binding.swipeRefresh.isRefreshing = false
         }
 
-        // 2. Fetch categories
-        lifecycleScope.launch {
-            fetchCategories()
-        }
+        lifecycleScope.launch { fetchCategories() }
+        lifecycleScope.launch { fetchBreakingNews() }
+        lifecycleScope.launch { fetchBannerAd() }
 
-        // 3. Fetch breaking ticker
-        lifecycleScope.launch {
-            fetchBreakingNews()
-        }
-
-        // 4. Fetch videos & reels for the portal sections
         if (selectedCategorySlug == null || selectedCategorySlug == "all") {
-            lifecycleScope.launch {
-                fetchVideos()
-            }
-            lifecycleScope.launch {
-                fetchReels()
-            }
+            lifecycleScope.launch { fetchVideos() }
+            lifecycleScope.launch { fetchReels() }
         }
     }
 
@@ -433,7 +387,7 @@ class HomeFragment : Fragment() {
                     val allCategory = Category(
                         id = "all",
                         name = "All",
-                        nameGu = getString(R.string.cat_all),
+                        nameGu = "બધા",
                         nameHi = "सभी",
                         slug = "all"
                     )
@@ -441,8 +395,7 @@ class HomeFragment : Fragment() {
                     categoryAdapter.updateCategories(fullList, activeSlug = selectedCategorySlug ?: "all")
                 }
             }
-        } catch (e: Exception) {
-            // Keep default layout on category error
+        } catch (_: Exception) {
         }
     }
 
@@ -458,8 +411,23 @@ class HomeFragment : Fragment() {
                     breakingHeaderAdapter.submitBreakingArticles(emptyList())
                 }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             breakingHeaderAdapter.submitBreakingArticles(emptyList())
+        }
+    }
+
+    private suspend fun fetchBannerAd() {
+        try {
+            val response = RetrofitClient.apiService.getAds()
+            if (response.isSuccessful && response.body()?.success == true) {
+                val ads = response.body()?.data?.ads.orEmpty()
+                val banner = ads.firstOrNull {
+                    it.isActive && !it.resolvedImageUrl.isNullOrBlank()
+                }
+                adBannerAdapter.submitAd(banner)
+            }
+        } catch (_: Exception) {
+            adBannerAdapter.submitAd(null)
         }
     }
 
@@ -469,13 +437,11 @@ class HomeFragment : Fragment() {
             if (response.isSuccessful && response.body()?.success == true) {
                 val list = response.body()?.data?.videos.orEmpty()
                 if (list.isNotEmpty()) {
+                    currentVideosList = list
                     videosAdapter.submitVideos(list)
-                    return
                 }
             }
-            videosAdapter.submitVideos(fallbackVideos)
-        } catch (e: Exception) {
-            videosAdapter.submitVideos(fallbackVideos)
+        } catch (_: Exception) {
         }
     }
 
@@ -483,15 +449,13 @@ class HomeFragment : Fragment() {
         try {
             val response = RetrofitClient.apiService.getReels()
             if (response.isSuccessful && response.body()?.success == true) {
-                val list = response.body()?.data.orEmpty()
+                val list = response.body()?.data?.reels.orEmpty()
                 if (list.isNotEmpty()) {
+                    currentReelsList = list
                     reelsAdapter.submitReels(list)
-                    return
                 }
             }
-            reelsAdapter.submitReels(fallbackReels)
-        } catch (e: Exception) {
-            reelsAdapter.submitReels(fallbackReels)
+        } catch (_: Exception) {
         }
     }
 
@@ -556,18 +520,16 @@ class HomeFragment : Fragment() {
                         footerLoadingAdapter.setState(loading = false, showNoMore = true)
                     }
                 } else {
-                    // Fresh page 1
                     currentPage = 1
                     if (newArticles.isNotEmpty()) {
                         binding.layoutError.visibility = View.GONE
 
                         if (query.isNullOrBlank() && (categorySlug == null || categorySlug == "all")) {
-                            context?.let { ctx ->
-                                NewsCacheManager.saveCachedArticles(ctx, newArticles)
-                            }
+                            context?.let { ctx -> NewsCacheManager.saveCachedArticles(ctx, newArticles) }
                             distributeHomeArticles(newArticles)
+                            if (currentReelsList.isNotEmpty()) reelsAdapter.submitReels(currentReelsList)
+                            if (currentVideosList.isNotEmpty()) videosAdapter.submitVideos(currentVideosList)
                         } else if (!query.isNullOrBlank()) {
-                            // Search results
                             heroCarouselAdapter.submitHeroArticles(emptyList())
                             topStoriesAdapter.submitArticles(emptyList())
                             reelsAdapter.submitReels(emptyList())
@@ -575,9 +537,15 @@ class HomeFragment : Fragment() {
                             videosAdapter.submitVideos(emptyList())
                             currentFeedArticles = newArticles
                             articleAdapter.submitList(newArticles)
-                            sectionHeaderAdapter.setTitle("શોધ પરિણામો: \"$query\" (${newArticles.size} સમાચાર)", "પરિણામ")
+                            sectionHeaderAdapter.setTitle(
+                                AppPreferences.ui(
+                                    "શોધ પરિણામો: \"$query\" (${newArticles.size})",
+                                    "खोज परिणाम: \"$query\" (${newArticles.size})",
+                                    "Results: \"$query\" (${newArticles.size})"
+                                ),
+                                AppPreferences.ui("પરિણામ", "परिणाम", "Results")
+                            )
                         } else {
-                            // Specific category selected
                             topStoriesAdapter.submitArticles(emptyList())
                             reelsAdapter.submitReels(emptyList())
                             mostReadAdapter.submitArticles(emptyList())
@@ -591,8 +559,12 @@ class HomeFragment : Fragment() {
                             currentFeedArticles = rest
                             articleAdapter.submitList(rest)
 
-                            val catName = categoryAdapter.findCategoryNameBySlug(categorySlug) ?: "સમાચાર"
-                            sectionHeaderAdapter.setTitle("$catName સમાચાર", "કૅટેગરી")
+                            val catName = categoryAdapter.findCategoryNameBySlug(categorySlug)
+                                ?: AppPreferences.ui("સમાચાર", "समाचार", "News")
+                            sectionHeaderAdapter.setTitle(
+                                AppPreferences.ui("$catName સમાચાર", "$catName समाचार", "$catName News"),
+                                AppPreferences.ui("કૅટેગરી", "श्रेणी", "Category")
+                            )
                         }
                         updateRepositoryArticles()
                         footerLoadingAdapter.setState(loading = false, showNoMore = false)
@@ -600,53 +572,48 @@ class HomeFragment : Fragment() {
                         clearAllSections()
                         binding.layoutError.visibility = View.VISIBLE
                         binding.tvErrorMessage.text = if (!query.isNullOrBlank()) {
-                            "\"$query\" માટે કોઈ સમાચાર મળ્યા નથી."
+                            AppPreferences.ui(
+                                "\"$query\" માટે કોઈ સમાચાર મળ્યા નથી.",
+                                "\"$query\" के लिए कोई समाचार नहीं मिला।",
+                                "No articles found for \"$query\"."
+                            )
                         } else if (categorySlug != null && categorySlug != "all") {
-                            "આ કૅટેગરીમાં હાલ કોઈ સમાચાર નથી."
+                            AppPreferences.ui(
+                                "આ કૅટેગરીમાં હાલ કોઈ સમાચાર નથી.",
+                                "इस श्रेणी में अभी कोई समाचार नहीं है।",
+                                "No articles in this category."
+                            )
                         } else {
                             getString(R.string.no_articles_found)
                         }
                     }
                 }
-            } else {
-                if (!isAppend) {
-                    handleInitialLoadError(categorySlug)
-                }
+            } else if (!isAppend) {
+                handleInitialLoadError(categorySlug)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             if (!isAppend) {
                 handleInitialLoadError(categorySlug)
             }
         }
     }
 
-    /**
-     * Distributes the articles into the website-style multi-section portal hierarchy:
-     * - Articles 0..4: Hero Carousel (5 items)
-     * - Articles 5..12: Top Stories (8 items)
-     * - Articles 13..16: Most Read (4 items)
-     * - Articles 17..end: Latest News infinite feed
-     */
     private fun distributeHomeArticles(articles: List<Article>) {
         if (articles.isEmpty()) return
 
-        // 1. Hero Carousel (Top 5)
         val hero = articles.take(5)
         heroArticles = hero
         heroCarouselAdapter.submitHeroArticles(hero)
         startHeroRotator()
 
-        // 2. Top Stories (Next 8)
         val topStories = if (articles.size > 5) articles.subList(5, minOf(13, articles.size)) else emptyList()
         topStoriesList = topStories
         topStoriesAdapter.submitArticles(topStories)
 
-        // 3. Most Read (Next 4)
         val mostRead = if (articles.size > 13) articles.subList(13, minOf(17, articles.size)) else emptyList()
         mostReadList = mostRead
         mostReadAdapter.submitArticles(mostRead)
 
-        // 4. Latest News Feed (Remaining articles)
         val feed = if (articles.size > 17) {
             articles.subList(17, articles.size)
         } else if (articles.size > 5) {
@@ -657,7 +624,10 @@ class HomeFragment : Fragment() {
         currentFeedArticles = feed
         articleAdapter.submitList(feed)
 
-        sectionHeaderAdapter.setTitle("તાજા સમાચાર ફિડ", "નવીનતમ")
+        sectionHeaderAdapter.setTitle(
+            AppPreferences.ui("તાજા સમાચાર ફિડ", "ताज़ा समाचार फ़ीड", "Latest News Feed"),
+            AppPreferences.ui("નવીનતમ", "नवीनतम", "Latest")
+        )
     }
 
     private fun clearAllSections() {
@@ -691,17 +661,40 @@ class HomeFragment : Fragment() {
             if (fallback.isNotEmpty()) {
                 binding.layoutError.visibility = View.GONE
                 distributeHomeArticles(fallback)
-                reelsAdapter.submitReels(fallbackReels)
-                videosAdapter.submitVideos(fallbackVideos)
                 updateRepositoryArticles()
             } else {
                 binding.layoutError.visibility = View.VISIBLE
-                binding.tvErrorMessage.text = "સમાચાર લોડ કરી શકાયા નથી. કૃપા કરીને ફરી પ્રયાસ કરો."
+                binding.tvErrorMessage.text = AppPreferences.ui(
+                    "સમાચાર લોડ કરી શકાયા નથી. કૃપા કરીને ફરી પ્રયાસ કરો.",
+                    "समाचार लोड नहीं हो सके। कृपया पुनः प्रयास करें।",
+                    "Failed to load news. Please try again."
+                )
             }
         } else {
             clearAllSections()
             binding.layoutError.visibility = View.VISIBLE
-            binding.tvErrorMessage.text = "આ કૅટેગરીના સમાચાર મેળવી શકાયા નથી."
+            binding.tvErrorMessage.text = AppPreferences.ui(
+                "આ કૅટેગરીના સમાચાર મેળવી શકાયા નથી.",
+                "इस श्रेणी के समाचार लोड नहीं हो सके।",
+                "Could not load articles for this category."
+            )
+        }
+    }
+
+    private fun openInPortal(path: String, title: String) {
+        val intent = Intent(requireContext(), WebPortalActivity::class.java).apply {
+            putExtra(Constants.EXTRA_WEB_URL, "${Constants.WEB_BASE_URL.trimEnd('/')}$path")
+            putExtra(Constants.EXTRA_WEB_TITLE, title)
+        }
+        startActivity(intent)
+    }
+
+    private fun openAdLink(ad: AdvertisementItem) {
+        val raw = ad.targetLink ?: return
+        try {
+            val uri = Uri.parse(raw)
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
         }
     }
 
@@ -722,10 +715,8 @@ class HomeFragment : Fragment() {
     private fun openReel(reel: Reel) {
         try {
             val uri = Uri.parse(reel.targetUrl)
-            val intent = Intent(Intent.ACTION_VIEW, uri)
-            startActivity(intent)
-        } catch (e: Exception) {
-            // Safe fallback
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
         }
     }
 
@@ -737,12 +728,11 @@ class HomeFragment : Fragment() {
                 val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$yId"))
                 try {
                     startActivity(appIntent)
-                } catch (ex: Exception) {
+                } catch (_: Exception) {
                     startActivity(webIntent)
                 }
             }
-        } catch (e: Exception) {
-            // Safe fallback
+        } catch (_: Exception) {
         }
     }
 

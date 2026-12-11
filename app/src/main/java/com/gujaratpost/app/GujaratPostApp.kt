@@ -1,15 +1,15 @@
 package com.gujaratpost.app
 
 import android.app.Application
-import androidx.appcompat.app.AppCompatDelegate
+import com.gujaratpost.app.utils.AppPreferences
 
 class GujaratPostApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // Set default night mode to follow system
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        AppPreferences.init(this)
+        AppPreferences.applyThemeMode()
     }
 
     companion object {
